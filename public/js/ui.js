@@ -57,10 +57,20 @@ export function livePortrait(canvas, who, avatar) {
 /**
  * Show dialogue lines one by one: [{ who, en, es }]. Resolves at the end.
  */
+/** typewriter: reveal the text letter by letter; returns { done(), finish() } */
+export function typeText(el, text, cps = 48) {
+  if (!el) return { done: () => true, finish() {} };
+  let n = 0, timer = null;
+  const finish = () => { clearInterval(timer); timer = null; el.textContent = text; el.classList.remove("typing"); };
+  if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) { finish(); return { done: () => true, finish }; }
+  el.textContent = ""; el.classList.add("typing");
+  timer = setInterval(() => { n += 2; el.textContent = text.slice(0, n); if (n >= text.length) finish(); }, 2000 / cps);
+  return { done: () => !timer, finish };
+}
 export function dialogue(lines, avatar) {
   return new Promise(res => {
     if (!lines || !lines.length) return res();
-    let i = 0, stop = null;
+    let i = 0, stop = null, tw = null;
     const bg = layer(h(`<div class="dlg-bg"><div class="dlg" role="dialog"><canvas></canvas><div style="flex:1;min-width:0"><span class="who"></span><div class="en"></div><div class="es"></div></div><span class="next">▶</span></div></div>`));
     const cv = $("canvas", bg);
     const show = () => {
@@ -68,6 +78,7 @@ export function dialogue(lines, avatar) {
       const name = L.who === "player" ? "Tú" : (CHARS[L.who]?.name || "");
       $(".who", bg).textContent = name;
       $(".en", bg).innerHTML = L.en ? `<button class="say" title="Escuchar">🔊</button><span>${esc(L.en)}</span>` : "";
+      tw = L.en ? typeText($(".en span", bg), L.en) : null;
       $(".es", bg).textContent = L.es || "";
       $(".next", bg).textContent = i < lines.length - 1 ? "▶" : "✓";
       if (stop) stop();
@@ -77,6 +88,7 @@ export function dialogue(lines, avatar) {
       sfx.talk();
     };
     const next = () => {
+      if (tw && !tw.done()) return tw.finish();
       i++;
       if (i >= lines.length) { stopSay(); if (stop) stop(); bg.remove(); document.removeEventListener("keydown", key); res(); return; }
       show();

@@ -2,7 +2,7 @@
    effects (rain, lightning, fog, explosions, gears, portal, confetti) and a
    caption with the Spanish story text and the English line read aloud. */
 import { BG, drawChar, drawAvatar, CHARS } from "./gfx.js";
-import { layer, h, esc, $, voiceOf } from "./ui.js";
+import { layer, h, esc, $, voiceOf, typeText } from "./ui.js";
 import { say, stopSay, sfx } from "./audio.js";
 
 export function playCutscene(shots, avatar) {
@@ -10,13 +10,14 @@ export function playCutscene(shots, avatar) {
     if (!shots || !shots.length) return res();
     const el = layer(h(`<div class="cut"><canvas></canvas><div class="dots"></div><div class="ctrl"><button class="btn ghost" data-skip>Saltar ⏭</button></div><div class="cap"><div class="who"></div><div class="en"></div><div class="es"></div><div style="display:flex;justify-content:flex-end;margin-top:8px"><button class="btn primary" data-next>Siguiente ▶</button></div></div></div>`));
     const cv = $("canvas", el), ctx = cv.getContext("2d");
-    let i = 0, t = 0, last = performance.now(), raf, parts = [], flash = 0, shake = 0;
+    let i = 0, t = 0, last = performance.now(), raf, parts = [], flash = 0, shake = 0, tw = null;
     const show = () => {
       const s = shots[i];
       t = 0; parts = []; flash = 0; shake = 0;
       $(".dots", el).innerHTML = shots.map((_, k) => `<i class="${k === i ? "on" : ""}"></i>`).join("");
       $(".who", el).textContent = s.who ? (s.who === "player" ? "Tú" : CHARS[s.who]?.name || "") : "";
       $(".en", el).innerHTML = s.en ? `<button class="say">🔊</button><span>${esc(s.en)}</span>` : "";
+      tw = s.en ? typeText($(".en span", el), s.en) : null;
       $(".es", el).textContent = s.es || "";
       $("[data-next]", el).textContent = i < shots.length - 1 ? "Siguiente ▶" : "Continuar ✓";
       const sb = $(".say", el); if (sb) sb.onclick = () => say(s.en, { voice: voiceOf(s.who) });
@@ -28,7 +29,7 @@ export function playCutscene(shots, avatar) {
       if (s.actors && s.actors.some(a => a.fx === "zombify")) setTimeout(() => sfx.groan(), 900);
       if (s.en) setTimeout(() => say(s.en, { voice: voiceOf(s.who) }), 500);
     };
-    const next = () => { stopSay(); i++; if (i >= shots.length) return end(); sfx.click(); show(); };
+    const next = () => { if (tw && !tw.done()) return tw.finish(); stopSay(); i++; if (i >= shots.length) return end(); sfx.click(); show(); };
     const end = () => { cancelAnimationFrame(raf); stopSay(); document.removeEventListener("keydown", key); el.remove(); res(); };
     const key = e => { if (e.key === "Enter" || e.key === " " || e.key === "ArrowRight") { e.preventDefault(); next(); } if (e.key === "Escape") end(); };
     document.addEventListener("keydown", key);
@@ -37,8 +38,11 @@ export function playCutscene(shots, avatar) {
 
     const frame = now => {
       const dt = Math.min(.05, (now - last) / 1000); last = now; t += dt;
-      const dpr = Math.min(2, window.devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight;
-      if (cv.width !== W * dpr) { cv.width = W * dpr; cv.height = H * dpr; }
+      const dpr = Math.min(2, window.devicePixelRatio || 1), W = cv.clientWidth, H0 = cv.clientHeight;
+      if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H0 * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H0 * dpr); }
+      // the scene uses the space above the caption, so nobody stands hidden behind the text
+      const capEl = $(".cap", el), H = Math.max(Math.min(H0, 260), Math.min(H0, capEl ? capEl.offsetTop + 24 : H0));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = "#05070f"; ctx.fillRect(0, 0, W, H0);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       const s = shots[i];
       ctx.save();

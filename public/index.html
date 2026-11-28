@@ -7,7 +7,7 @@
   <meta name="description" content="Aprende verbos regulares e irregulares en inglés: la Máquina del Tiempo y Ciudad Z.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/b/12.0.0/css/style.css">
+  <link rel="stylesheet" href="/b/13.0.0/css/style.css">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚙️</text></svg>">
 </head>
 <body>
@@ -17,6 +17,7 @@
     <div class="auth-card">
       <h1 class="logo">Verb<span>Quest</span></h1>
       <p class="tag">Aprende los verbos en inglés salvando el tiempo... y una ciudad zombie.</p>
+      <div class="badges"><span class="b1">⏳ 4 épocas</span><span class="b2">🧟 Ciudad Z</span><span class="b3">🏆 Ranking</span></div>
       <div class="tabs" role="tablist">
         <button class="tab on" data-tab="login" role="tab">Entrar</button>
         <button class="tab" data-tab="register" role="tab">Crear cuenta</button>
@@ -47,14 +48,15 @@
       </nav>
     </header>
     <h2 class="pick">Elige tu camino</h2>
+    <p class="pick-sub">Dos aventuras, los mismos verbos. Puedes cambiar cuando quieras.</p>
     <div class="worlds">
       <button class="world-card time" data-world="time">
         <canvas class="wc-art" data-art="time"></canvas>
-        <div class="wc-body"><h3>La Máquina del Tiempo</h3><p>Viaja con TICO a 4 épocas y recupera los cristales del Núcleo Crono.</p><div class="bar"><i></i></div><span class="wc-prog"></span></div>
+        <div class="wc-body"><span class="wc-cta">Jugar ▶</span><h3>La Máquina del Tiempo</h3><p>Viaja con TICO a 4 épocas y recupera los cristales del Núcleo Crono.</p><div class="bar"><i></i></div><span class="wc-prog"></span></div>
       </button>
       <button class="world-card zombie" data-world="zombie">
         <canvas class="wc-art" data-art="zombie"></canvas>
-        <div class="wc-body"><h3>Ciudad Z</h3><p>Un virus borró el pasado de los verbos. Cura a los Olvidados y descubre la verdad.</p><div class="bar"><i></i></div><span class="wc-prog"></span></div>
+        <div class="wc-body"><span class="wc-cta">Jugar ▶</span><h3>Ciudad Z</h3><p>Un virus borró el pasado de los verbos. Cura a los Olvidados y descubre la verdad.</p><div class="bar"><i></i></div><span class="wc-prog"></span></div>
       </button>
     </div>
     <p class="streak" id="streak"></p>
@@ -97,7 +99,7 @@
           box.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;max-height:40vh;overflow:auto;background:#2b0d0d;color:#ffd6d6;border:2px solid #ff6b6b;border-radius:10px;padding:10px 12px;font:12px/1.4 monospace;white-space:pre-wrap';
           var x = document.createElement('button'); x.textContent = 'Cerrar'; x.style.cssText = 'float:right;margin-left:8px';
           x.onclick = function () { box.remove(); }; box.appendChild(x);
-          var h = document.createElement('b'); h.textContent = 'Error del juego (v12). Toma una captura y envíala:'; box.appendChild(h);
+          var h = document.createElement('b'); h.textContent = 'Error del juego (v13). Toma una captura y envíala:'; box.appendChild(h);
           document.body.appendChild(box);
         }
         var pre = document.createElement('div'); pre.textContent = '\n' + String(msg).slice(0, 1200); box.appendChild(pre);
@@ -106,7 +108,7 @@
       window.addEventListener('unhandledrejection', function (ev) { window.__vqErr(ev.reason); });
     })();
   </script>
-  <div id="vqVer" style="position:fixed;right:6px;bottom:4px;z-index:9999;font:700 11px system-ui;color:#fff;opacity:.55;pointer-events:none;text-shadow:0 1px 2px #000">v12</div>
-  <script type="module" src="/b/12.0.0/js/main.js"></script>
+  <div id="vqVer" style="position:fixed;right:6px;bottom:4px;z-index:9999;font:700 11px system-ui;color:#fff;opacity:.55;pointer-events:none;text-shadow:0 1px 2px #000">v13</div>
+  <script type="module" src="/b/13.0.0/js/main.js"></script>
 </body>
 </html>

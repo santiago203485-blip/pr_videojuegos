@@ -1,6 +1,6 @@
 {
   "name": "verb-quest",
-  "version": "12.0.0",
+  "version": "13.0.0",
   "private": true,
   "type": "module",
   "description": "Juego para aprender verbos regulares e irregulares en inglés: Máquina del Tiempo y Ciudad Z",

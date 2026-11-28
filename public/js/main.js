@@ -16,6 +16,7 @@ import { say, sfx, playMusic, stopMusic, getSettings, saveSettings, audioCtx, ca
 import { FOODS, WEAPONS, WEAPON_ORDER, KEYS, itemInfo } from "./data/items.js";
 import { interiorOf } from "./maps.js";
 import { clockLabel, SEASONS, WEATHER } from "./env.js";
+import { paintHero, paintCard } from "./scene.js";
 
 /* ---------------- API ---------------- */
 async function api(path, body, method) {
@@ -53,7 +54,13 @@ const npcName = id => CHARS[id]?.name || id;
 const worldStars = w => worldMissions(w).reduce((s, m) => s + (me.missions[m.id]?.stars || 0), 0);
 
 /* ---------------- screens ---------------- */
-function show(id) { $$(".screen").forEach(s => s.classList.toggle("hidden", s.id !== id)); }
+function show(id) {
+  $$(".screen").forEach(s => {
+    const on = s.id === id, was = !s.classList.contains("hidden");
+    s.classList.toggle("hidden", !on);
+    if (on && !was) { s.classList.toggle("enter", false); void s.offsetWidth; s.classList.add("enter"); }
+  });
+}
 
 /* ----- auth ----- */
 let regAvatar = 0, authBgStop = null;
@@ -70,22 +77,14 @@ function showAuth() {
 function animateAuthBg() {
   const cv = $("#authBg"), ctx = cv.getContext("2d");
   let run = true, t = 0, last = performance.now();
-  const z = Array.from({ length: 6 }, (_, i) => ({ x: Math.random(), sp: .02 + Math.random() * .03, d: i % 2 ? 1 : -1 }));
   const loop = now => {
     if (!run) return;
     const dt = (now - last) / 1000; last = now; t += dt;
     if ($("#auth").classList.contains("hidden")) { run = false; authBgStop = null; return; }
-    {
-      const W = cv.clientWidth, H = cv.clientHeight, dpr = Math.min(2, devicePixelRatio || 1);
-      if (cv.width !== W * dpr) { cv.width = W * dpr; cv.height = H * dpr; }
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const half = W / 2;
-      ctx.save(); ctx.beginPath(); ctx.rect(0, 0, half, H); ctx.clip(); BG.lab(ctx, W, H, t); drawChar(ctx, "tico", half * .35, H * .8, { s: 2.4, t }); ctx.restore();
-      ctx.save(); ctx.beginPath(); ctx.rect(half, 0, half, H); ctx.clip(); BG.city_night(ctx, W, H, t);
-      for (const q of z) { q.x += q.sp * dt * q.d * .3; if (q.x > 1.05) q.x = .5; if (q.x < .45) q.x = 1; drawChar(ctx, "zombie", q.x * W, H * .86, { s: 2, t: t + q.sp * 100, walk: true, face: q.d }); }
-      ctx.fillStyle = "rgba(125,255,106,.08)"; ctx.fillRect(half, 0, half, H); ctx.restore();
-      ctx.fillStyle = "#0008"; ctx.fillRect(half - 2, 0, 4, H);
-    }
+    const W = cv.clientWidth, H = cv.clientHeight, dpr = Math.min(1.5, devicePixelRatio || 1);
+    if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    paintHero(ctx, W, H, t, { zombies: W < 760 ? 2 : 4 });
     requestAnimationFrame(loop);
   };
   requestAnimationFrame(loop);
@@ -132,30 +131,26 @@ function showHome() {
     $(".bar i", card).style.width = (100 * d / ms.length) + "%";
     const c = current(w);
     $(".wc-prog", card).textContent = c ? `${d}/${ms.length} misiones · ${chapterOf(c).title}` : `¡Completado! ${worldStars(w)}/${ms.length * 3} estrellas`;
-    drawWorldArt($(".wc-art", card), w);
     card.onclick = () => enterWorld(w);
   }
+  animateCards();
 }
-function drawWorldArt(cv, w) {
-  const dpr = Math.min(2, devicePixelRatio || 1), W = cv.clientWidth || 400, H = cv.clientHeight || 210;
-  cv.width = W * dpr; cv.height = H * dpr;
+/** world cards move gently while the home screen is open */
+let cardsRun = 0;
+function animateCards() {
+  const id = ++cardsRun, t0 = performance.now();
+  const loop = now => {
+    if (id !== cardsRun || $("#home").classList.contains("hidden")) return;
+    for (const card of $$(".world-card")) drawWorldArt($(".wc-art", card), card.dataset.world, (now - t0) / 1000 + (card.dataset.world === "zombie" ? 7 : 0));
+    requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+}
+function drawWorldArt(cv, w, t = 1) {
+  const dpr = Math.min(1.5, devicePixelRatio || 1), W = cv.clientWidth || 400, H = cv.clientHeight || 210;
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
   const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  if (w === "time") {
-    BG.lab(ctx, W, H, 1.2);
-    drawChar(ctx, "tico", W * .2, H * .82, { s: 1.6, t: 1 });
-    drawChar(ctx, "blackbeard", W * .42, H * .95, { s: 1.15, t: 2 });
-    drawChar(ctx, "pharaoh", W * .56, H * .95, { s: 1.1, t: 3 });
-    drawChar(ctx, "robin", W * .34, H * .97, { s: 1.5, t: 4 });
-    drawChar(ctx, "nova", W * .5, H * 1.02, { s: 1.6, t: 5 });
-  } else {
-    BG.city_night(ctx, W, H, 1);
-    ctx.fillStyle = "rgba(125,255,106,.12)"; ctx.fillRect(0, 0, W, H);
-    drawChar(ctx, "zombie", W * .62, H * .95, { s: 1.6, t: 1, walk: true, face: -1 });
-    drawChar(ctx, "zombie", W * .8, H * .92, { s: 1.4, t: 2, walk: true, face: -1 });
-    drawChar(ctx, "vera", W * .18, H * .98, { s: 1.7, t: 3 });
-    drawChar(ctx, "mia", W * .32, H * .99, { s: 1.7, t: 4 });
-    drawChar(ctx, "max", W * .43, H * .99, { s: 1.6, t: 5 });
-  }
+  paintCard(ctx, W, H, t, w);
 }
 
 /* ---------------- entering a world ---------------- */
@@ -246,7 +241,7 @@ function updateHud() {
   $("#hudHearts").textContent = "❤️".repeat(streetHearts) + "🖤".repeat(3 - streetHearts);
   $("#hudHearts").title = "Vidas en la calle";
   const W = WEAPONS[me.equipped] || WEAPONS.punos;
-  $("#weaponBtn").textContent = W.icon + (isTouch ? "" : " F"); $("#weaponBtn").title = W.name + " (F para atacar)";
+  $("#weaponBtn").innerHTML = W.icon + (isTouch ? "" : "<kbd class=\"kb\">F</kbd>"); $("#weaponBtn").title = W.name + " (F para atacar)";
   $("#atkBtn").textContent = W.icon;
   const nFood = Object.entries(me.inventory || {}).filter(([k]) => FOODS[k]).reduce((a, [, v]) => a + v, 0);
   $("#invBtn").dataset.n = nFood || "";
@@ -544,7 +539,7 @@ async function streetFight(e, stunned) {
     world.resolveEnemy(e, true);
     try { const out = await api("/progress/street", { correct: true, verb: r.verb }); me = out.me; if (!out.result.gained && out.result.left <= 0) toast("Hoy ya ganaste el máximo de XP en la calle. ¡Las misiones siguen dando XP!"); } catch {}
   } else if (stunned) {
-    e.stun = 0; e.cool = 2.5; world.p.inv = 1.5;
+    e.stun = 0; e.cool = 6; e.chase = false; world.p.inv = 2;
     if (!r.quit) toast("¡Se despertó! Atúrdelo otra vez e inténtalo de nuevo.");
   } else {
     world.resolveEnemy(e, false);

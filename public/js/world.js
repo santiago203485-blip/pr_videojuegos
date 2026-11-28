@@ -30,7 +30,8 @@ const ENEMY_LOOK = {
 };
 const QUALITY_AUTO = { level: 0 };
 const GROUND_CACHE = { key: null, cv: null };
-const SPEED = 4.6, ENEMY_SPEED = 2.2, CHASE_R = 5.5;
+// enemies: they notice you only up close, take a moment to react, give up after a short chase and then rest
+const SPEED = 4.6, ENEMY_SPEED = 1.9, CHASE_R = 3.4, CHASE_MAX = 3.5, NOTICE_T = .7, REST_T = [7, 11];
 const FLYERS = new Set(["bird", "gull", "crow", "flycar"]);
 const SHY = new Set(["chicken", "cat", "rat", "crab"]);
 /* look of the floor and walls inside buildings */
@@ -332,7 +333,7 @@ export class World {
       this.float(e.x, e.y - 1.6, this.map.dark ? "¡Curado! +XP" : "+XP", "#c7ff6b");
       setTimeout(() => { const z = this.map.enemyZones[e.zone]; if (z && !this.dead) this.addEnemy(z, e.zone); }, 25000);
     } else {
-      e.cool = 3; this.p.inv = 2;
+      e.cool = 9; e.chaseT = 0; e.notice = 0; this.p.inv = 2.5;
       const a = Math.atan2(this.p.y - e.y, this.p.x - e.x);
       this.tryMove(this.p, Math.cos(a) * 1.4, Math.sin(a) * 1.4);
     }
@@ -551,7 +552,15 @@ export class World {
       if (e.cool > 0) e.cool -= dt;
       const d = Math.hypot(this.p.x - e.x, this.p.y - e.y);
       let vx = 0, vy = 0;
-      if (d < CHASE_R && !stealth && !this.drive && e.cool <= 0 && this.p.inv <= 0 && !(this.p.safe > 0)) { vx = (this.p.x - e.x) / d; vy = (this.p.y - e.y) / d; e.chase = true; }
+      const canSee = d < (e.chase ? CHASE_R + 1.5 : CHASE_R) && !stealth && !this.drive && e.cool <= 0 && this.p.inv <= 0 && !(this.p.safe > 0);
+      if (canSee && !e.chase) { e.notice = (e.notice || 0) + dt; if (e.notice >= NOTICE_T) { e.chase = true; e.chaseT = 0; } }
+      else if (!canSee) e.notice = 0;
+      if (e.chase && canSee) {
+        e.chaseT += dt;
+        // tired: give up and rest for a while
+        if (e.chaseT > CHASE_MAX) { e.chase = false; e.notice = 0; e.cool = REST_T[0] + Math.random() * (REST_T[1] - REST_T[0]); e.tx = e.x - (this.p.x - e.x); e.ty = e.y - (this.p.y - e.y); e.wait = 3; }
+        else { vx = (this.p.x - e.x) / d; vy = (this.p.y - e.y) / d; }
+      }
       else {
         e.chase = false; e.wait -= dt;
         if (e.wait <= 0) { const z = this.map.enemyZones[e.zone]; e.tx = z[0] + Math.random() * z[2]; e.ty = z[1] + Math.random() * z[3]; e.wait = 3 + Math.random() * 4; }
@@ -696,7 +705,7 @@ export class World {
       if (e.def.special) drawChar(ctx, { special: e.def.special }, e.x * TILE, e.y * TILE + 30, { s: .5, t: st ? 0 : t + e.x, stun: st, hit });
       else drawChar(ctx, e.def, e.x * TILE, e.y * TILE, { s: 1.05, t: st ? t * .3 : t + e.x * 3, walk: e.moving, face: e.face, cured: !!e.cured, stun: st, hit });
       if (st && !e.cured) { ctx.fillStyle = "rgba(255,225,74,.9)"; for (let k = 0; k < 3; k++) { const a = t * 5 + k * 2.1; star(ctx, e.x * TILE + Math.cos(a) * 16, e.y * TILE - 82 + Math.sin(a) * 5, 5); } }
-      if (e.chase && !e.cured && !st) { ctx.fillStyle = "#ff4d4d"; ctx.font = "bold 22px system-ui"; ctx.textAlign = "center"; ctx.fillText("!", e.x * TILE, e.y * TILE - 70); }
+      if (!e.cured && !st && (e.chase || e.notice > 0)) { const k = e.chase ? 1 : e.notice / NOTICE_T; ctx.globalAlpha = Math.min(1, .3 + k); ctx.fillStyle = e.chase ? "#ff4d4d" : "#ffd23f"; ctx.strokeStyle = "#000a"; ctx.lineWidth = 4; ctx.font = "900 24px system-ui"; ctx.textAlign = "center"; const yy = e.y * TILE - 72 - (e.chase ? Math.abs(Math.sin(t * 8)) * 4 : 0); ctx.strokeText(e.chase ? "!" : "?", e.x * TILE, yy); ctx.fillText(e.chase ? "!" : "?", e.x * TILE, yy); ctx.globalAlpha = 1; }
       if (e.cured) { ctx.fillStyle = "#ff6b9a"; ctx.font = "20px system-ui"; ctx.textAlign = "center"; ctx.fillText("♥", e.x * TILE, e.y * TILE - 72 - e.cured * 10); }
       ctx.restore();
     } });
