@@ -1,0 +1,18 @@
+# Render Blueprint: crea el servidor del juego en https://render.com (plan gratis)
+services:
+  - type: web
+    name: verb-quest
+    runtime: node
+    plan: free
+    buildCommand: npm install --omit=dev
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "20"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: MONGODB_URI
+        sync: false

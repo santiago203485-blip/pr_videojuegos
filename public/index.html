@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Verb Quest</title>
+  <meta name="description" content="Aprende verbos regulares e irregulares en inglés: la Máquina del Tiempo y Ciudad Z.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/b/12.0.0/css/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚙️</text></svg>">
+</head>
+<body>
+  <!-- AUTH -->
+  <section id="auth" class="screen">
+    <canvas id="authBg"></canvas>
+    <div class="auth-card">
+      <h1 class="logo">Verb<span>Quest</span></h1>
+      <p class="tag">Aprende los verbos en inglés salvando el tiempo... y una ciudad zombie.</p>
+      <div class="tabs" role="tablist">
+        <button class="tab on" data-tab="login" role="tab">Entrar</button>
+        <button class="tab" data-tab="register" role="tab">Crear cuenta</button>
+      </div>
+      <form id="authForm" autocomplete="on">
+        <label>Usuario<input name="username" autocomplete="username" required minlength="3" maxlength="20" pattern="[A-Za-z0-9_.\-]{3,20}" placeholder="ej: santi_10"></label>
+        <label class="reg-only">Nombre para el ranking<input name="displayName" maxlength="20" placeholder="ej: Santi"></label>
+        <label>Contraseña<input name="password" type="password" autocomplete="current-password" required minlength="6" maxlength="100"></label>
+        <div class="reg-only">
+          <p class="small">Elige tu personaje:</p>
+          <div id="regAvatars" class="avatar-row"></div>
+        </div>
+        <p id="authErr" class="err" role="alert"></p>
+        <button class="btn big primary" type="submit" id="authBtn">Entrar</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- HOME: choose a world -->
+  <section id="home" class="screen hidden">
+    <header class="topbar">
+      <div class="who"><canvas id="meAvatar" width="56" height="56"></canvas><div><b id="meName"></b><span id="meStats"></span></div></div>
+      <nav>
+        <button class="btn ghost" data-open="journal">📖 Diario</button>
+        <button class="btn ghost" data-open="ranking">🏆 Ranking</button>
+        <button class="btn ghost" data-open="profile">👤 Perfil</button>
+        <button class="btn ghost" data-open="settings" aria-label="Ajustes">⚙️</button>
+      </nav>
+    </header>
+    <h2 class="pick">Elige tu camino</h2>
+    <div class="worlds">
+      <button class="world-card time" data-world="time">
+        <canvas class="wc-art" data-art="time"></canvas>
+        <div class="wc-body"><h3>La Máquina del Tiempo</h3><p>Viaja con TICO a 4 épocas y recupera los cristales del Núcleo Crono.</p><div class="bar"><i></i></div><span class="wc-prog"></span></div>
+      </button>
+      <button class="world-card zombie" data-world="zombie">
+        <canvas class="wc-art" data-art="zombie"></canvas>
+        <div class="wc-body"><h3>Ciudad Z</h3><p>Un virus borró el pasado de los verbos. Cura a los Olvidados y descubre la verdad.</p><div class="bar"><i></i></div><span class="wc-prog"></span></div>
+      </button>
+    </div>
+    <p class="streak" id="streak"></p>
+  </section>
+
+  <!-- GAME -->
+  <section id="game" class="screen hidden">
+    <canvas id="world"></canvas>
+    <div class="hud">
+      <div class="hud-l"><div class="quest" id="quest"><small id="questCh"></small><b id="questTxt"></b></div><div class="clock pill" id="hudClock"></div><div class="buffs" id="buffs"></div></div>
+      <div class="hud-r">
+        <span class="pill" id="hudXp">⭐ 0</span>
+        <span class="pill" id="hudHearts"></span>
+        <button class="icon" id="weaponBtn" title="Arma (F para atacar)">👊</button>
+        <button class="icon inv" id="invBtn" title="Mochila (I)">🎒</button>
+        <button class="icon" data-open="journal" title="Diario (J)">📖</button>
+        <button class="icon" data-open="ranking" title="Ranking">🏆</button>
+        <button class="icon" data-open="settings" title="Ajustes">⚙️</button>
+        <button class="icon" id="toHome" title="Mundos">🏠</button>
+      </div>
+    </div>
+    <div class="hint" id="hint"></div>
+    <button class="act" id="actBtn">E</button>
+    <button class="atk" id="atkBtn" aria-label="Atacar">👊</button>
+    <div class="help" id="help">Muévete con <kbd>WASD</kbd> / flechas o haz clic. Habla con <kbd>E</kbd>. Ataca con <kbd>F</kbd>. Mochila <kbd>I</kbd>.</div>
+  </section>
+
+  <div id="overlay"></div>
+  <div id="toasts"></div>
+  <script>
+    // Visible error box: if something breaks, the player can send us a photo of it.
+    (function () {
+      var shown = {};
+      window.__vqErr = function (e) {
+        var msg = (e && (e.stack || e.message)) || String(e);
+        var key = String(msg).slice(0, 200); if (shown[key]) return; shown[key] = 1;
+        var box = document.getElementById('vqErr');
+        if (!box) {
+          box = document.createElement('div'); box.id = 'vqErr';
+          box.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;max-height:40vh;overflow:auto;background:#2b0d0d;color:#ffd6d6;border:2px solid #ff6b6b;border-radius:10px;padding:10px 12px;font:12px/1.4 monospace;white-space:pre-wrap';
+          var x = document.createElement('button'); x.textContent = 'Cerrar'; x.style.cssText = 'float:right;margin-left:8px';
+          x.onclick = function () { box.remove(); }; box.appendChild(x);
+          var h = document.createElement('b'); h.textContent = 'Error del juego (v12). Toma una captura y envíala:'; box.appendChild(h);
+          document.body.appendChild(box);
+        }
+        var pre = document.createElement('div'); pre.textContent = '\n' + String(msg).slice(0, 1200); box.appendChild(pre);
+      };
+      window.addEventListener('error', function (ev) { window.__vqErr(ev.error || ev.message + ' @ ' + ev.filename + ':' + ev.lineno); });
+      window.addEventListener('unhandledrejection', function (ev) { window.__vqErr(ev.reason); });
+    })();
+  </script>
+  <div id="vqVer" style="position:fixed;right:6px;bottom:4px;z-index:9999;font:700 11px system-ui;color:#fff;opacity:.55;pointer-events:none;text-shadow:0 1px 2px #000">v12</div>
+  <script type="module" src="/b/12.0.0/js/main.js"></script>
+</body>
+</html>
