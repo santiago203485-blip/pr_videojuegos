@@ -1,4 +1,4 @@
-# Verb Quest (v12)
+# Verb Quest (v13)
 
 Juego web para aprender **verbos regulares e irregulares en inglés**, con cuentas de jugador, progreso guardado en base de datos y ranking.
 
@@ -14,6 +14,15 @@ Juego web para aprender **verbos regulares e irregulares en inglés**, con cuent
 | 🧟 **Ciudad Z: El Virus del Olvido** | Un virus borró el pasado de los verbos. Cura a los Olvidados con la Linterna de la Memoria | 18 |
 
 Cada misión la da un personaje (NPC). Antes de la misión hay una **lección animada** (14 lecciones: qué es un verbo, el pasado, +ed, ortografía, pronunciación de -ed, irregulares, familias, didn't, Did...?, las 3 formas, have/has + participio, pasado vs participio, was/were y resumen). Las preguntas cubren las 4 habilidades: lectura, escritura, escucha y habla (micrófono en Chrome/Edge).
+
+## Novedades de la v13 (aspecto más profesional)
+
+- **Pantalla de inicio nueva:** escena animada con el portal del tiempo y TICO a un lado y Ciudad Z de noche con los Olvidados al otro; tarjeta de cristal con logo brillante.
+- **Elegir mundo:** tarjetas animadas (portal girando, niebla, zombis caminando), botón "Jugar ▶" y barra de progreso con brillo.
+- **Transiciones suaves** entre pantallas, al entrar al mapa, en menús y avisos.
+- **Diálogos e historias:** el texto en inglés aparece letra por letra (clic para mostrarlo completo), barras de cine en las historias y los personajes ya no quedan tapados por el texto.
+- **HUD y ventanas** con estilo de cristal, sombras y bordes más finos.
+- **Enemigos menos insistentes:** te ven solo de cerca, muestran "?" antes de perseguirte, se cansan a los ~3 segundos y descansan un rato. Después de un desafío te dejan en paz más tiempo.
 
 ## Novedades de la v12 (rendimiento y errores)
 
